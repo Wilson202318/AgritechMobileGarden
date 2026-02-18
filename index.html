@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>The Agritech Mobile Garden Monitoring System Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/justgage@1.3.5/justgage.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/raphael@2.3.0/raphael.min.js"></script>
+    <style>
+         :root {
+            --bg-dark: #06131d;
+            --bg-mid: #0f2534;
+            --bg-light: #1a3a50;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --card-border: rgba(255, 255, 255, 0.16);
+            --text-soft: #cfe5f8;
+            --accent: #22d3ee;
+            --accent-2: #3b82f6;
+        }
+        
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.2), transparent 28%), radial-gradient(circle at 85% 0%, rgba(59, 130, 246, 0.2), transparent 30%), linear-gradient(140deg, var(--bg-dark), var(--bg-mid), var(--bg-light));
+            color: white;
+            text-align: left;
+            line-height: 1.45;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            width: 360px;
+            height: 360px;
+            border-radius: 999px;
+            filter: blur(60px);
+            opacity: 0.18;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        body::before {
+            top: -120px;
+            left: -120px;
+            background: #22d3ee;
+            animation: driftA 12s ease-in-out infinite;
+        }
+        
+        body::after {
+            bottom: -140px;
+            right: -140px;
+            background: #3b82f6;
+            animation: driftB 14s ease-in-out infinite;
+        }
+        
+        .dashboard {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 18px 14px 28px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .dashboard::after {
+            content: "";
+            position: absolute;
+            inset: 6px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+        
+        .header-wrap {
+            margin: 6px 14px 8px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(59, 130, 246, 0.12));
+            border: 1px solid rgba(148, 184, 209, 0.3);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+        }
+        
+        h1 {
+            margin: 0;
+            text-align: center;
+            font-size: clamp(1.35rem, 3vw, 2rem);
+            letter-spacing: 0.45px;
+            color: #ecf8ff;
+            text-shadow: 0 0 20px rgba(34, 211, 238, 0.2);
+        }
+        
+        .header-tagline {
+            margin-top: 6px;
+            text-align: center;
+            color: var(--text-soft);
+            font-size: 0.92rem;
+        }
+        
+        .header-pill {
+            margin: 10px auto 0;
+            width: fit-content;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: #dff8ff;
+            border: 1px solid rgba(34, 211, 238, 0.5);
+            background: rgba(34, 211, 238, 0.14);
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            padding: 14px;
+        }
+        
+        .section-label {
+            margin: 6px 14px -2px;
+            color: #d8ecff;
+            font-size: 0.82rem;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-label::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(34, 211, 238, 0.45), transparent);
+        }
+        
+        .card {
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), var(--card-bg));
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(34, 211, 238, 0.3);
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+        }
+        
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 42%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent);
+            pointer-events: none;
+        }
+        
+        .card h2 {
+            margin: 0 0 10px;
+            font-size: 1.05rem;
+            letter-spacing: 0.2px;
+            color: #e4f3ff;
+        }
+        
+        .reading-card {
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        
+        .reading-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(34, 211, 238, 0.4);
+            box-shadow: 0 14px 26px rgba(0, 0, 0, 0.42);
+        }
+        
+        #gaugeContainer .reading-card:nth-child(1) {
+            background: linear-gradient(160deg, rgba(34, 211, 238, 0.17), rgba(255, 255, 255, 0.08));
+        }
+        
+        #gaugeContainer .reading-card:nth-child(2) {
+            background: linear-gradient(160deg, rgba(59, 130, 246, 0.16), rgba(255, 255, 255, 0.08));
+        }
+        
+        #gaugeContainer .reading-card:nth-child(3) {
+            background: linear-gradient(160deg, rgba(16, 185, 129, 0.15), rgba(255, 255, 255, 0.08));
+        }
+        
+        #gaugeContainer .reading-card:nth-child(4) {
+            background: linear-gradient(160deg, rgba(249, 115, 22, 0.14), rgba(255, 255, 255, 0.08));
+        }
+        
+        #gaugeContainer .reading-card:nth-child(5) {
+            background: linear-gradient(160deg, rgba(168, 85, 247, 0.14), rgba(255, 255, 255, 0.08));
+        }
+        
+        .reading-card.active-trend {
+            outline: 2px solid rgba(34, 211, 238, 0.9);
+        }
+        
+        .trend-title {
+            margin: 4px 14px 2px;
+            text-align: left;
+            font-weight: 700;
+            color: #dbeafe;
+        }
+        
+        .trend-section {
+            display: none;
+        }
+        
+        .trend-section.active {
+            display: block;
+        }
+        
+        .trend-card {
+            display: none;
+        }
+        
+        .trend-card.active {
+            display: block;
+        }
+        
+        .trend-placeholder {
+            margin: 0 14px;
+            text-align: left;
+            color: #bfdbfe;
+            font-size: 14px;
+        }
+        
+        .value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 10px;
+            color: #f1faff;
+            text-shadow: 0 0 18px rgba(34, 211, 238, 0.15);
+        }
+        
+        .alert {
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 5px;
+            transition: all 0.5s;
+        }
+        
+        .slider {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+        
+        button {
+            padding: 12px 25px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #f8fdff;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 8px 18px rgba(34, 211, 238, 0.22);
+        }
+        
+        button:hover {
+            transform: translateY(-1px);
+            opacity: 0.96;
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .start {
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            color: white;
+        }
+        
+        .stop {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+        }
+        
+        .status {
+            margin-top: 10px;
+            font-size: 18px;
+            color: #dbf0ff;
+        }
+        
+        .feed-line {
+            margin-top: 10px;
+            text-align: left;
+            font-size: 15px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+        }
+        
+        .feed-label {
+            color: #dbeafe;
+            margin-right: 6px;
+        }
+        
+        .chat-card {
+            text-align: left;
+            padding: 0;
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.12), rgba(59, 130, 246, 0.08));
+        }
+        
+        .chat-header h2 {
+            margin: 0;
+        }
+        
+        .chat-header-meta {
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-soft);
+            font-size: 0.83rem;
+        }
+        
+        .chat-badge {
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.15);
+            color: #d1fae5;
+            font-size: 0.72rem;
+            letter-spacing: 0.2px;
+        }
+        
+        .chat-messages {
+            height: 240px;
+            overflow-y: auto;
+            padding: 12px;
+            background: rgba(2, 10, 17, 0.3);
+            margin: 10px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+        }
+        
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(191, 219, 254, 0.35);
+            border-radius: 999px;
+        }
+        
+        .chat-bubble {
+            max-width: 85%;
+            padding: 9px 11px;
+            border-radius: 10px;
+            margin: 7px 0;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+        
+        .chat-bubble.user {
+            margin-left: auto;
+            background: rgba(59, 130, 246, 0.32);
+        }
+        
+        .chat-bubble.bot {
+            margin-right: auto;
+            background: rgba(16, 185, 129, 0.22);
+        }
+        
+        .chat-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            padding: 0 10px 12px;
+        }
+        
+        .chat-input {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            color: white;
+            padding: 10px;
+            font-size: 14px;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: rgba(34, 211, 238, 0.62);
+            box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2);
+        }
+        
+        #chatSendBtn {
+            min-width: 92px;
+            margin-top: 0;
+        }
+        
+        .chat-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        canvas {
+            width: 100% !important;
+            max-height: 260px;
+        }
+        
+        .flashing {
+            animation: flashRed 1s infinite;
+        }
+        
+        @keyframes flashRed {
+            0% {
+                color: #f87171;
+            }
+            50% {
+                color: #ffffff;
+            }
+            100% {
+                color: #f87171;
+            }
+        }
+        
+        @keyframes driftA {
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+            50% {
+                transform: translate(30px, 20px);
+            }
+        }
+        
+        @keyframes driftB {
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+            50% {
+                transform: translate(-26px, -18px);
+            }
+        }
+        
+        .footer-credit {
+            margin: 10px 0 16px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.82);
+            letter-spacing: 0.2px;
+            text-align: center;
+        }
+        
+        @media (max-width: 1024px) {
+            .dashboard {
+                padding: 14px 10px 24px;
+            }
+            .container {
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 14px;
+                padding: 12px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body::before,
+            body::after {
+                width: 260px;
+                height: 260px;
+                filter: blur(52px);
+            }
+            .dashboard::after {
+                inset: 2px;
+            }
+            .header-wrap {
+                margin: 6px 10px 8px;
+                padding: 12px;
+            }
+            .section-label {
+                margin: 6px 10px -2px;
+            }
+            .container {
+                grid-template-columns: 1fr;
+                padding: 10px;
+                gap: 12px;
+            }
+            .card {
+                padding: 16px;
+            }
+            .value {
+                font-size: 24px;
+            }
+            .chat-header-meta {
+                flex-wrap: wrap;
+            }
+        }
+        
+        @media (max-width: 680px) {
+            .chat-row {
+                grid-template-columns: 1fr;
+            }
+            button {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 420px) {
+            h1 {
+                font-size: 1.2rem;
+            }
+            .header-tagline {
+                font-size: 0.84rem;
+            }
+            .header-pill {
+                font-size: 0.68rem;
+                padding: 3px 8px;
+            }
+            .section-label {
+                font-size: 0.76rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard">
+        <div class="header-wrap">
+            <h1>The Agritech Mobile Garden Monitoring System Dashboard</h1>
+            <div class="header-tagline">Real-time monitoring and control for your smart growing system</div>
+            <div class="header-pill">Live Feed Dashboard</div>
+        </div>
+
+        <!-- Sensor Gauges -->
+        <div class="section-label">Sensor Feeds</div>
+        <div class="container" id="gaugeContainer">
+            <div class="card reading-card" data-trend="temperature">
+                <h2>Temperature (°C)</h2>
+                <div id="gaugeTemperature"></div>
+                <div class="alert" id="alertTemperature"></div>
+            </div>
+            <div class="card reading-card" data-trend="humidity">
+                <h2>Humidity (%)</h2>
+                <div id="gaugeHumidity"></div>
+                <div class="alert" id="alertHumidity"></div>
+            </div>
+            <div class="card reading-card" data-trend="ph">
+                <h2>pH Level</h2>
+                <div id="gaugePH"></div>
+                <div class="alert" id="alertPH"></div>
+            </div>
+            <div class="card reading-card" data-trend="ec">
+                <h2>EC</h2>
+                <div id="gaugeEC"></div>
+                <div class="alert" id="alertEC"></div>
+            </div>
+            <div class="card reading-card" data-trend="water-level">
+                <h2>Water Level</h2>
+                <div id="gaugeWater"></div>
+                <div class="alert" id="alertWater"></div>
+            </div>
+        </div>
+
+        <!-- Graphs -->
+        <div class="trend-section" id="trendSection">
+            <div class="section-label">Trend Analytics</div>
+            <div class="trend-title">Feed Trend (click a reading card above to open)</div>
+            <div class="trend-placeholder" id="trendPlaceholder">Showing trend for: --</div>
+            <div class="container">
+                <div class="card trend-card" id="trendCardTemperature">
+                    <h2>Temperature Trend</h2><canvas id="chartTemperature"></canvas></div>
+                <div class="card trend-card" id="trendCardHumidity">
+                    <h2>Humidity Trend</h2><canvas id="chartHumidity"></canvas></div>
+                <div class="card trend-card" id="trendCardPH">
+                    <h2>pH Trend</h2><canvas id="chartPH"></canvas></div>
+                <div class="card trend-card" id="trendCardEC">
+                    <h2>EC Trend</h2><canvas id="chartEC"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Misting Controls -->
+        <div class="section-label">Misting Controls</div>
+        <div class="container">
+            <div class="card">
+                <h2>Mist ON Time (sec)</h2>
+                <input type="range" min="0" max="120" value="30" class="slider" id="onTime">
+                <div class="value"><span id="onValue">30</span> sec</div>
+                <button onclick="sendTime('mist-on-time', onTime.value)">Update</button>
+            </div>
+            <div class="card">
+                <h2>Mist OFF Time (sec)</h2>
+                <input type="range" min="0" max="900" value="300" class="slider" id="offTime">
+                <div class="value"><span id="offValue">300</span> sec</div>
+                <button onclick="sendTime('mist-off-time', offTime.value)">Update</button>
+            </div>
+        </div>
+
+        <!-- System Control & Countdown -->
+        <div class="section-label">System & Cycle</div>
+        <div class="container">
+            <div class="card">
+                <h2>System Control</h2>
+                <button class="start" onclick="sendControl(1)">START</button>
+                <button class="stop" onclick="sendControl(0)">STOP</button>
+                <div class="status" id="status">Status: Unknown</div>
+            </div>
+            <div class="card">
+                <h2>Current Mist Cycle</h2>
+                <div class="value" id="mistMode">--</div>
+                <div class="value" id="mistCountdown">--</div>
+            </div>
+            <div class="card">
+                <h2>Control Feed Values</h2>
+                <div class="feed-line"><span class="feed-label">mist-on-time:</span><span id="feedMistOn">--</span></div>
+                <div class="feed-line"><span class="feed-label">mist-off-time:</span><span id="feedMistOff">--</span></div>
+                <div class="feed-line"><span class="feed-label">system-control:</span><span id="feedSystemControl">--</span></div>
+            </div>
+        </div>
+
+        <div class="section-label">Assistant</div>
+        <div class="container">
+            <div class="card chat-card" style="grid-column: 1 / -1;">
+                <div class="chat-header">
+                    <h2>AI Dashboard Assistant</h2>
+                    <div class="chat-header-meta">
+                        <span class="chat-badge">Live Context</span>
+                        <span>Understands feeds, mist cycle, and system state</span>
+                    </div>
+                </div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-row">
+                    <input id="chatInput" class="chat-input" type="text" placeholder="Ask about readings, mist settings, or system condition..." />
+                    <button id="chatSendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-credit">Designed By Will DIgitals(+263 71 589 5231)</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/justgage@1.3.5/justgage.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/raphael@2.3.0/raphael.min.js"></script>
+    <script>
+        const username = "Wiri";
+        const aioKey = "aio_JlMP77e60j6jNpscJE9QZEE7aLwk";
+        const latestReadings = {
+            temperature: null,
+            humidity: null,
+            ph: null,
+            ec: null,
+            "water-level": null,
+            "mist-on-time": null,
+            "mist-off-time": null,
+            "system-control": null
+        };
+
+        function hasCredentials() {
+            return !!username && !!aioKey;
+        }
+
+        function setConnectStatus(message, isError = false) {
+            if (isError) console.error(message);
+            else console.log(message);
+        }
+
+        function getHeaders(extra = {}) {
+            return {
+                ...extra,
+                "X-AIO-Key": aioKey
+            };
+        }
+
+        function getApiUrl(path) {
+            return `https://io.adafruit.com/api/v2/${username}/${path}`;
+        }
+
+        // Sensor feeds & safe ranges
+        const feeds = {
+            temperature: {
+                gauge: null,
+                gaugeId: "gaugeTemperature",
+                chart: null,
+                alertElem: "alertTemperature",
+                safe: [20, 30]
+            },
+            humidity: {
+                gauge: null,
+                gaugeId: "gaugeHumidity",
+                chart: null,
+                alertElem: "alertHumidity",
+                safe: [50, 80]
+            },
+            ph: {
+                gauge: null,
+                gaugeId: "gaugePH",
+                chart: null,
+                alertElem: "alertPH",
+                safe: [5.5, 6.5]
+            },
+            ec: {
+                gauge: null,
+                gaugeId: "gaugeEC",
+                chart: null,
+                alertElem: "alertEC",
+                safe: [1, 2.5]
+            },
+            "water-level": {
+                gauge: null,
+                gaugeId: "gaugeWater",
+                chart: null,
+                alertElem: "alertWater",
+                safe: [50, 100]
+            }
+        };
+
+        // Initialize Gauges
+        for (let f in feeds) {
+            feeds[f].gauge = new JustGage({
+                id: feeds[f].gaugeId,
+                value: 0,
+                min: 0,
+                max: f === "ph" ? 14 : (f === "ec" ? 3 : 100),
+                title: f.charAt(0).toUpperCase() + f.slice(1),
+                levelColorsGradient: true
+            });
+        }
+
+        // Initialize Charts
+        function initChart(id, label) {
+            return new Chart(document.getElementById(id), {
+                type: "line",
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: label,
+                        data: [],
+                        borderColor: "cyan",
+                        fill: false
+                    }]
+                },
+                options: {
+                    animation: false,
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        feeds.temperature.chart = initChart("chartTemperature", "Temperature");
+        feeds.humidity.chart = initChart("chartHumidity", "Humidity");
+        feeds.ph.chart = initChart("chartPH", "pH");
+        feeds.ec.chart = initChart("chartEC", "EC");
+
+        // Fetch sensor value
+        function fetchFeed(feed) {
+            if (!hasCredentials()) return;
+            fetch(getApiUrl(`feeds/${feed}/data/last`), {
+                    headers: {
+                        ...getHeaders()
+                    }
+                })
+                .then(res => {
+                    if (!res.ok) {
+                        if (res.status === 401 || res.status === 403) {
+                            throw new Error("Invalid Adafruit username or AIO key.");
+                        }
+                        if (res.status === 404) {
+                            throw new Error(`Feed not found: ${feed}`);
+                        }
+                        throw new Error(`Fetch failed (${res.status})`);
+                    }
+                    return res.json();
+                }).then(d => {
+                    if (!d || typeof d.value === "undefined") {
+                        throw new Error(`No readable data in feed: ${feed}`);
+                    }
+                    let val = parseFloat(d.value);
+                    if (Number.isNaN(val)) {
+                        throw new Error(`Non-numeric value in feed: ${feed}`);
+                    }
+                    latestReadings[feed] = val;
+                    feeds[feed].gauge.refresh(val);
+                    checkAlert(feed, val);
+                    // Chart
+                    if (feeds[feed].chart) {
+                        feeds[feed].chart.data.labels.push(new Date().toLocaleTimeString());
+                        feeds[feed].chart.data.datasets[0].data.push(val);
+                        if (feeds[feed].chart.data.labels.length > 10) {
+                            feeds[feed].chart.data.labels.shift();
+                            feeds[feed].chart.data.datasets[0].data.shift();
+                        }
+                        feeds[feed].chart.update();
+                    }
+
+                    setConnectStatus(`Connected as ${username}. Live data syncing...`);
+                })
+                .catch((err) => {
+                    setConnectStatus(`Failed to fetch live data: ${err.message}`, true);
+                });
+        }
+
+        // Alert logic with flashing
+        function checkAlert(feed, value) {
+            let safe = feeds[feed].safe;
+            let elem = document.getElementById(feeds[feed].alertElem);
+            if (value < safe[0] || value > safe[1]) elem.innerText = "⚠️ Out of safe range!", elem.classList.add("flashing");
+            else {
+                elem.innerText = "";
+                elem.classList.remove("flashing");
+            }
+        }
+
+        function refreshAll() {
+            if (!hasCredentials()) return;
+            for (let f in feeds) fetchFeed(f);
+        }
+        setInterval(refreshAll, 5000);
+        refreshAll();
+
+        // Mist sliders
+        document.getElementById("onTime").oninput = function() {
+            document.getElementById("onValue").innerText = this.value;
+        }
+        document.getElementById("offTime").oninput = function() {
+            document.getElementById("offValue").innerText = this.value;
+        }
+
+        function sendTime(feed, value) {
+            if (!hasCredentials()) {
+                setConnectStatus("Connect Adafruit account before sending commands.", true);
+                return;
+            }
+            fetch(getApiUrl(`feeds/${feed}/data`), {
+                method: "POST",
+                headers: {
+                    ...getHeaders({
+                        "Content-Type": "application/json"
+                    })
+                },
+                body: JSON.stringify({
+                    value: value
+                })
+            });
+        }
+
+        // System control & mist cycle
+        let systemRunning = false,
+            cycleMode = "OFF",
+            countdown = 0;
+        let mistOnTimeSec = 30,
+            mistOffTimeSec = 300,
+            wasRunning = false;
+
+        function sendControl(value) {
+            if (!hasCredentials()) {
+                setConnectStatus("Connect Adafruit account before sending controls.", true);
+                return;
+            }
+            fetch(getApiUrl("feeds/system-control/data"), {
+                method: "POST",
+                headers: {
+                    ...getHeaders({
+                        "Content-Type": "application/json"
+                    })
+                },
+                body: JSON.stringify({
+                    value: value
+                })
+            }).then(updateStatus);
+        }
+
+        function updateStatus() {
+            if (!hasCredentials()) return;
+            fetch(getApiUrl("feeds/system-control/data/last"), {
+                    headers: {
+                        ...getHeaders()
+                    }
+                })
+                .then(res => res.json()).then(d => {
+                    systemRunning = d.value == "1";
+                    latestReadings["system-control"] = parseInt(d.value);
+                    document.getElementById("status").innerText = systemRunning ? "Status: RUNNING ✅" : "Status: STOPPED ❌";
+                    document.getElementById("feedSystemControl").innerText = systemRunning ? "1 (START)" : "0 (STOP)";
+                });
+        }
+        setInterval(updateStatus, 5000);
+        updateStatus();
+
+        function updateControlFeeds() {
+            if (!hasCredentials()) return;
+            Promise.all([
+                fetch(getApiUrl("feeds/mist-on-time/data/last"), {
+                    headers: {
+                        ...getHeaders()
+                    }
+                }).then(r => r.json()),
+                fetch(getApiUrl("feeds/mist-off-time/data/last"), {
+                    headers: {
+                        ...getHeaders()
+                    }
+                }).then(r => r.json()),
+                fetch(getApiUrl("feeds/system-control/data/last"), {
+                    headers: {
+                        ...getHeaders()
+                    }
+                }).then(r => r.json())
+            ]).then(([onData, offData, systemData]) => {
+                latestReadings["mist-on-time"] = parseInt(onData.value);
+                latestReadings["mist-off-time"] = parseInt(offData.value);
+                latestReadings["system-control"] = parseInt(systemData.value);
+                mistOnTimeSec = Number.isFinite(latestReadings["mist-on-time"]) ? latestReadings["mist-on-time"] : mistOnTimeSec;
+                mistOffTimeSec = Number.isFinite(latestReadings["mist-off-time"]) ? latestReadings["mist-off-time"] : mistOffTimeSec;
+                document.getElementById("feedMistOn").innerText = `${onData.value}s`;
+                document.getElementById("feedMistOff").innerText = `${offData.value}s`;
+                document.getElementById("feedSystemControl").innerText = systemData.value === "1" ? "1 (START)" : "0 (STOP)";
+                if (!systemRunning && (countdown <= 0 || countdown > mistOffTimeSec)) {
+                    countdown = mistOffTimeSec;
+                }
+            }).catch(() => {
+                document.getElementById("feedMistOn").innerText = "Error";
+                document.getElementById("feedMistOff").innerText = "Error";
+                document.getElementById("feedSystemControl").innerText = "Error";
+            });
+        }
+        setInterval(updateControlFeeds, 5000);
+        updateControlFeeds();
+
+        // Mist cycle countdown with ON/OFF display
+        function renderMistCycle() {
+            document.getElementById("mistMode").innerText = cycleMode;
+            document.getElementById("mistCountdown").innerText = `${countdown}s`;
+        }
+
+        function startCycleTicker() {
+            if (window.cycleInterval) return;
+
+            if (countdown <= 0) {
+                countdown = mistOffTimeSec;
+            }
+
+            window.cycleInterval = setInterval(() => {
+                if (systemRunning) {
+                    if (!wasRunning) {
+                        cycleMode = "ON";
+                        countdown = mistOnTimeSec;
+                    }
+
+                    if (countdown <= 0) {
+                        cycleMode = (cycleMode === "ON") ? "OFF" : "ON";
+                        countdown = (cycleMode === "ON") ? mistOnTimeSec : mistOffTimeSec;
+                    }
+                } else {
+                    cycleMode = "OFF";
+                    if (countdown <= 0 || countdown > mistOffTimeSec || wasRunning) {
+                        countdown = mistOffTimeSec;
+                    }
+                }
+
+                renderMistCycle();
+                countdown--;
+                wasRunning = systemRunning;
+            }, 1000);
+        }
+
+        startCycleTicker();
+
+        function appendChatMessage(text, role) {
+            const messages = document.getElementById("chatMessages");
+            const bubble = document.createElement("div");
+            bubble.className = `chat-bubble ${role}`;
+            bubble.innerText = text;
+            messages.appendChild(bubble);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function getCondition(feedName, value) {
+            if (value === null || Number.isNaN(value)) return "No data";
+            const safe = feeds[feedName] ? feeds[feedName].safe : null;
+            if (!safe) return "Available";
+            return (value < safe[0] || value > safe[1]) ? "Out of safe range" : "Within safe range";
+        }
+
+        function summarizeReadings() {
+            return [
+                `Temperature: ${latestReadings.temperature ?? "N/A"} (${getCondition("temperature", latestReadings.temperature)})`,
+                `Humidity: ${latestReadings.humidity ?? "N/A"} (${getCondition("humidity", latestReadings.humidity)})`,
+                `pH: ${latestReadings.ph ?? "N/A"} (${getCondition("ph", latestReadings.ph)})`,
+                `EC: ${latestReadings.ec ?? "N/A"} (${getCondition("ec", latestReadings.ec)})`,
+                `Water Level: ${latestReadings["water-level"] ?? "N/A"} (${getCondition("water-level", latestReadings["water-level"])})`,
+                `Mist ON Time: ${latestReadings["mist-on-time"] ?? "N/A"} sec`,
+                `Mist OFF Time: ${latestReadings["mist-off-time"] ?? "N/A"} sec`,
+                `System Control: ${latestReadings["system-control"] === 1 ? "START/RUNNING" : (latestReadings["system-control"] === 0 ? "STOPPED" : "N/A")}`,
+                `Current Mist Mode: ${document.getElementById("mistMode").innerText}`,
+                `Cycle Countdown: ${document.getElementById("mistCountdown").innerText}`
+            ].join("\n");
+        }
+
+        function getAssistantReply(question) {
+            const text = question.toLowerCase();
+
+            if (text.includes("all") || text.includes("summary") || text.includes("readings") || text.includes("status")) {
+                return `Current dashboard summary:\n${summarizeReadings()}`;
+            }
+            if (text.includes("temperature")) {
+                return `Temperature is ${latestReadings.temperature ?? "N/A"}. ${getCondition("temperature", latestReadings.temperature)}.`;
+            }
+            if (text.includes("humidity")) {
+                return `Humidity is ${latestReadings.humidity ?? "N/A"}. ${getCondition("humidity", latestReadings.humidity)}.`;
+            }
+            if (text.includes("ph")) {
+                return `pH is ${latestReadings.ph ?? "N/A"}. ${getCondition("ph", latestReadings.ph)}.`;
+            }
+            if (text.includes("ec")) {
+                return `EC is ${latestReadings.ec ?? "N/A"}. ${getCondition("ec", latestReadings.ec)}.`;
+            }
+            if (text.includes("water")) {
+                return `Water level is ${latestReadings["water-level"] ?? "N/A"}. ${getCondition("water-level", latestReadings["water-level"])}.`;
+            }
+            if (text.includes("mist") || text.includes("cycle")) {
+                return `Mist ON time: ${latestReadings["mist-on-time"] ?? "N/A"} sec\nMist OFF time: ${latestReadings["mist-off-time"] ?? "N/A"} sec\nCurrent mode: ${document.getElementById("mistMode").innerText}\nCountdown: ${document.getElementById("mistCountdown").innerText}`;
+            }
+            if (text.includes("start") || text.includes("stop") || text.includes("system")) {
+                return `System control feed: ${latestReadings["system-control"] === 1 ? "START/RUNNING" : (latestReadings["system-control"] === 0 ? "STOPPED" : "N/A")}.`;
+            }
+
+            return "I can help with feed readings and conditions. Ask about temperature, humidity, pH, EC, water level, mist timing, system state, or ask for a full summary.";
+        }
+
+        function handleChatSend() {
+            const input = document.getElementById("chatInput");
+            const question = input.value.trim();
+            if (!question) return;
+
+            appendChatMessage(question, "user");
+            input.value = "";
+            const reply = getAssistantReply(question);
+            appendChatMessage(reply, "bot");
+        }
+
+        document.getElementById("chatSendBtn").addEventListener("click", handleChatSend);
+        document.getElementById("chatInput").addEventListener("keydown", (event) => {
+            if (event.key === "Enter") handleChatSend();
+        });
+
+        const trendMap = {
+            temperature: {
+                cardId: "trendCardTemperature",
+                label: "Temperature"
+            },
+            humidity: {
+                cardId: "trendCardHumidity",
+                label: "Humidity"
+            },
+            ph: {
+                cardId: "trendCardPH",
+                label: "pH"
+            },
+            ec: {
+                cardId: "trendCardEC",
+                label: "EC"
+            }
+        };
+
+        function openTrend(feedName) {
+            const trendSection = document.getElementById("trendSection");
+            trendSection.classList.add("active");
+
+            const allTrendCards = document.querySelectorAll(".trend-card");
+            allTrendCards.forEach((card) => card.classList.remove("active"));
+
+            const allReadingCards = document.querySelectorAll(".reading-card");
+            allReadingCards.forEach((card) => card.classList.remove("active-trend"));
+
+            const trendMeta = trendMap[feedName];
+            const placeholder = document.getElementById("trendPlaceholder");
+
+            if (!trendMeta) {
+                placeholder.innerText = `No trend chart configured for: ${feedName}`;
+                return;
+            }
+
+            document.getElementById(trendMeta.cardId).classList.add("active");
+            const selectedReadingCard = document.querySelector(`.reading-card[data-trend="${feedName}"]`);
+            if (selectedReadingCard) selectedReadingCard.classList.add("active-trend");
+            placeholder.innerText = `Showing trend for: ${trendMeta.label}`;
+        }
+
+        document.querySelectorAll(".reading-card").forEach((card) => {
+            card.addEventListener("click", () => {
+                openTrend(card.dataset.trend);
+            });
+        });
+
+        appendChatMessage("Hi, I am your dashboard assistant. Ask me about feed readings and system conditions.", "bot");
+
+        if (hasCredentials()) {
+            setConnectStatus(`Connected as ${username}. Fetching live data...`);
+            refreshAll();
+            updateStatus();
+        } else {
+            setConnectStatus("Adafruit credentials are missing in code. Set username and aioKey constants.", true);
+        }
+    </script>
+</body>
+
+</html>
